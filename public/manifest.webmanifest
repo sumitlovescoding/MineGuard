@@ -1,0 +1,10 @@
+{
+  "name": "MINEGUARD Governance",
+  "short_name": "MINEGUARD",
+  "description": "Smart Governance & Statutory Compliance Platform for Multi-Site Coal Mines",
+  "start_url": "/",
+  "display": "standalone",
+  "icons":[{"src":"/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"/icon-512.png","sizes":"512x512","type":"image/png"}],
+  "background_color": "#F2F0E9",
+  "theme_color": "#20221F"
+}

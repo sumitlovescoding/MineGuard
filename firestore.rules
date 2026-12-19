@@ -1,0 +1,164 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function profile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    function member() {
+      return request.auth != null && profile().role in ['admin','manager','safety','regulator']
+        && profile().name is string && profile().email == request.auth.token.email;
+    }
+    function role() { return profile().role; }
+    function reviewer() { return role() in ['admin','regulator']; }
+    function fieldRole() { return role() in ['admin','manager','safety']; }
+    function managerFor(mine) {
+      return role() == 'manager' && profile().get('mineId','mine-jhr') == mine;
+    }
+    function assigns(mine) { return role() == 'admin' || managerFor(mine); }
+    function after(key) { return getAfter(/databases/$(database)/documents/mgRows/$(key)).data; }
+    function original(key) { return get(/databases/$(database)/documents/mgRows/$(key)).data; }
+    function attributed(d) {
+      return d.by == request.auth.uid && d.name == profile().name && d.role == role() && d.at == request.time;
+    }
+    function state(r) {
+      return r.get('status',r.get('verificationStatus',r.get('inductionStatus','Recorded')));
+    }
+    match /users/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow list,write: if false;
+    }
+    match /mgRows/{key} {
+      allow read: if member();
+      function netCreate(d) {
+        return key=='network' && d.kind=='network' && role()=='admin' && d.offset==0
+          && d.history is list && d.rev==1;
+      }
+      function bootstrap(d) {
+        return role()=='admin' && d.get('seed',false)==true && d.rev==1
+          && !exists(/databases/$(database)/documents/mgRows/network)
+          && after('network').at==request.time && d.kind in ['incidents','correctiveActions','inspections','complianceRecords','environmentalReadings','documents','workers','contractors','attendance']
+          && d.data.id is string && key.matches(d.kind+'_.*');
+      }
+      function tick(d) {
+        return key=='network' && role()=='admin' && d.offset==resource.data.offset+48
+          && d.diff(resource.data).affectedKeys().hasOnly(['offset','at','name','by','role']);
+      }
+      function attachment(d) {
+        return key.matches('file_[a-zA-Z0-9_-]+_[0-5]') && d.kind=='file' && fieldRole()
+          && d.content is string && d.content.size()<=560000
+          && d.keys().hasOnly(['kind','content','name','by','role','at']);
+      }
+      function event(d) {
+        let row=after(d.key);
+        return d.keys().hasOnly(['by','name','role','at','kind','key','rev','info']) && key.matches('event_[A-Za-z0-9_-]+') && row.event==key && row.at==request.time
+          && row.by==d.by && d.rev==row.rev && d.info.kind==row.kind
+          && d.info.id==row.data.id && d.info.after==state(row.data)
+          && d.info.action is string && d.info.details is string
+          && d.info.before==(row.rev==1?'':state(original(d.key).data));
+      }
+      function validRow(d) {
+        let r=d.data;
+        return d.keys().hasOnly(['kind','data','at','by','name','role','rev','event'])
+         && r.id is string && r.id.matches('[a-zA-Z0-9_-]{1,100}')
+         && key==d.kind+'_'+(d.kind=='attendance'?r.workerId+'_'+r.date:r.id)
+         && d.event.matches('event_[A-Za-z0-9_-]+')
+         && after(d.event).key==key && after(d.event).at==request.time
+         && after(d.event).kind=='event';
+      }
+      function incidentCreate(r) {
+        return fieldRole() && r.status=='Open' && r.get('isDraft',false)==false && !('linkedActionId' in r)
+          && r.title is string && r.title.size()>0 && r.description is string
+          && r.attachments is list && r.attachments.size()<=6 && r.reportedByName==profile().name
+          && r.reportedByUserId==(role()=='admin'?'usr-admin':role()=='manager'?'usr-mgr':'usr-so')
+          && r.reportedByRole==(role()=='admin'?'corporate_admin':role()=='manager'?'mine_manager':'safety_officer')
+          && r.severity in ['low','medium','high','critical'] && r.lat is number && r.lng is number
+          && r.lat>=-90 && r.lat<=90 && r.lng>=-180 && r.lng<=180;
+      }
+      function incidentUpdate(r,old) {
+        let task=after('correctiveActions_'+r.linkedActionId);
+        return r.diff(old).affectedKeys().hasOnly(['status','updatedAt','linkedActionId','regulatorRemarks','closedAt'])
+          && (old.get('linkedActionId','')==r.linkedActionId || (old.status=='Open' && r.status=='Assigned'))
+          && task.data.incidentId==r.id && task.at==request.time
+          && r.status==(task.data.status=='Resolved'?'Closed':task.data.status);
+      }
+      function linked(r) {
+        let incident=after('incidents_'+r.incidentId).data;
+        return incident.linkedActionId==r.id && incident.mineId==r.mineId && incident.zoneId==r.zoneId
+          && incident.status==(r.status=='Resolved'?'Closed':r.status);
+      }
+      function assign(r) {
+        return assigns(r.mineId) && r.status=='Assigned' && r.assignedByName==profile().name
+         && r.title is string && r.assignedToUserId in ['usr-mgr','usr-so'] && r.evidence==[]
+         && r.overdue==false && r.escalated==false && r.dueMs is int
+         && r.dueMs>request.time.toMillis()+after('network').offset*3600000
+         && !('approvalDecision' in r) && original('incidents_'+r.incidentId).data.status=='Open'
+         && linked(r);
+      }
+      function hasEvidence(r) {
+        let photo=r.evidence[0];
+        return (photo.get('chunks',0)>0 && photo.chunks<=6 && photo.id is string
+          && after('file_'+photo.id+'_0').kind=='file')
+          || photo.get('dataUrl','') in ['/images/site-overview.jpg','/images/field-safety.jpg'];
+      }
+      function work(r,old) {
+        return (managerFor(old.mineId) || (role()=='safety' && old.assignedToUserId=='usr-so'))
+         && r.diff(old).affectedKeys().hasOnly(['status','progressPercent','startedAt','submittedAt','resolutionNotes','evidence','approvalDecision'])
+         && old.status in ['Assigned','In Progress'] && r.progressPercent>=0 && r.progressPercent<=100
+         && r.evidence is list && r.evidence.hasAll(old.evidence)
+         && r.get('approvalDecision','') in ['',old.get('approvalDecision','')]
+         && (r.status=='In Progress' || (old.status=='In Progress' && r.status=='Submitted for Approval'
+            && r.resolutionNotes.size()>0 && r.evidence.size()>0 && hasEvidence(r) && r.progressPercent==100));
+      }
+      function decision(r,old) {
+        return reviewer() && old.status=='Submitted for Approval' && r.reviewedByName==profile().name
+          && r.reviewedByRole==(role()=='admin'?'corporate_admin':'regulator')
+          && r.diff(old).affectedKeys().hasOnly(['status','overdue','resolvedAt','progressPercent','approvalDecision','approvalRemarks','reviewedByName','reviewedByRole','reviewedAt'])
+          && r.approvalRemarks is string && r.approvalRemarks.size()>0
+          && ((r.status=='Resolved' && r.approvalDecision=='approved' && r.overdue==false && old.evidence.size()>0)
+          || (r.status=='In Progress' && r.approvalDecision in ['rejected','changes_requested'] && r.overdue==old.overdue));
+      }
+      function escalation(r,old) {
+        return old.status!='Resolved' && old.overdue==false && r.overdue==true && r.escalated==true
+          && r.diff(old).affectedKeys().hasOnly(['overdue','escalated','escalatedAt'])
+          && old.dueMs < request.time.toMillis()+after('network').offset*3600000;
+      }
+      function filing(r,old) {
+        return (fieldRole() && r.status=='Pending Review' && r.title is string && r.documentIds is list
+              && !r.diff(old).affectedKeys().hasAny(['lastVerifiedDate','remarks']))
+           || (reviewer() && r.status in ['Compliant','Non-Compliant']
+              && r.diff(old).affectedKeys().hasOnly(['status','remarks','lastVerifiedDate']));
+      }
+      function newRecord(k,r) {
+        return (k=='incidents' && incidentCreate(r))
+          || (k=='correctiveActions' && assign(r))
+          || (k=='inspections' && fieldRole() && r.inspectorName==profile().name && r.checklist is list)
+          || (k=='environmentalReadings' && fieldRole() && r.pm25 is number && r.pm10 is number && r.waterPh is number && r.noiseDb is number && r.temperatureC is number)
+          || (k=='complianceRecords' && fieldRole() && r.status=='Pending Review' && r.documentIds is list && r.title is string)
+          || (k=='documents' && fieldRole() && r.verificationStatus=='Pending' && r.uploadedBy==profile().name)
+          || (k in ['workers','contractors'] && role() in ['admin','manager'] && r.name is string)
+          || (k=='attendance' && fieldRole() && r.status in ['Present','Absent','On Leave','Restricted']);
+      }
+      function altered(k,r,old) {
+        return (k=='incidents' && incidentUpdate(r,old))
+          || (k=='correctiveActions' && (escalation(r,old) || (linked(r) && (work(r,old)||decision(r,old)))))
+          || (k=='complianceRecords' && filing(r,old))
+          || (k=='documents' && reviewer() && r.diff(old).affectedKeys().hasOnly(['verificationStatus']) && r.verificationStatus in ['Verified','Rejected'])
+          || (k in ['workers','contractors','attendance'] && newRecord(k,r));
+      }
+      function create(d) {
+        return netCreate(d) || bootstrap(d) || attachment(d)
+          || (d.kind=='event' && event(d))
+          || (d.kind in ['incidents','correctiveActions','inspections','complianceRecords','documents','environmentalReadings','workers','contractors','attendance']
+             && d.rev==1 && newRecord(d.kind,d.data) && validRow(d));
+      }
+      function update(d) {
+        return tick(d) || (d.kind==resource.data.kind && d.kind in ['incidents','correctiveActions','complianceRecords','documents','workers','contractors','attendance']
+          && d.rev==resource.data.rev+1 && d.data.id==resource.data.data.id
+          && altered(d.kind,d.data,resource.data.data) && validRow(d));
+      }
+      allow create: if member() && attributed(request.resource.data) && create(request.resource.data);
+      allow update: if member() && attributed(request.resource.data) && update(request.resource.data);
+      allow delete: if false;
+    }
+  }
+}

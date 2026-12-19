@@ -1,0 +1,1 @@
+{"rewrites":[{"source":"/((?!assets/|images/|ocr/|.*\\..*).*)","destination":"/index.html"}]}

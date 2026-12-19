@@ -1,0 +1,430 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    background-color: #f2f0e9;
+    color: #20221f;
+    font-family: 'Manrope Variable', ui-sans-serif, system-ui, sans-serif;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: 'Barlow Condensed', ui-sans-serif, system-ui, sans-serif;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Custom architectural scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #ebe8e0;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c5bfb2;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #8f887a;
+}
+
+/* Editorial hairlines and grid rules */
+.hairline-b {
+  border-bottom: 1px solid rgba(32, 34, 31, 0.14);
+}
+.hairline-t {
+  border-top: 1px solid rgba(32, 34, 31, 0.14);
+}
+.hairline-r {
+  border-right: 1px solid rgba(32, 34, 31, 0.14);
+}
+.hairline-l {
+  border-left: 1px solid rgba(32, 34, 31, 0.14);
+}
+.hairline {
+  border: 1px solid rgba(32, 34, 31, 0.14);
+}
+
+/* Subtle drafting paper grid for technical panels */
+.topo-grid {
+  background-image:
+    linear-gradient(to right, rgba(32, 34, 31, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(32, 34, 31, 0.045) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* Leaflet editorial overrides */
+.leaflet-container {
+  font-family: 'Manrope Variable', ui-sans-serif, system-ui, sans-serif;
+  background: #e5e2d9;
+  z-index: 1;
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 2px !important;
+  box-shadow: 0 12px 32px -8px rgba(32, 34, 31, 0.25) !important;
+  border: 1px solid rgba(32, 34, 31, 0.16);
+  background: #faf9f6 !important;
+  color: #20221f !important;
+  padding: 0 !important;
+}
+
+.leaflet-popup-content {
+  margin: 0 !important;
+  min-width: 240px;
+}
+
+.leaflet-popup-tip {
+  background: #faf9f6 !important;
+}
+
+.mineguard-map-tiles {
+  filter: saturate(0.45) contrast(1.04) brightness(0.98) sepia(0.14);
+}
+
+/* Print-friendly styling for statutory reports */
+@media print {
+  aside,
+  header,
+  .no-print {
+    display: none !important;
+  }
+  main {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+  .print-sheet {
+    border: none !important;
+    box-shadow: none !important;
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0.3;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.screen {
+  animation: appear 0.2s ease-out;
+}
+.caption,
+.sheet th {
+  font:
+    600 10px/1.5 'IBM Plex Mono',
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #635e53;
+}
+.bar,
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+.bar {
+  margin-bottom: 1rem;
+}
+.bar select,
+.bar input,
+.form input:not([type='checkbox']),
+.form textarea,
+.form select,
+.control {
+  background: #faf9f6;
+  border: 1px solid #20221f38;
+  min-height: 40px;
+  padding: 9px 12px;
+  font-size: 13px;
+  max-width: 100%;
+  border-radius: 0;
+}
+.search {
+  position: relative;
+  flex: 1;
+  min-width: 155px;
+}
+.search svg {
+  position: absolute;
+  top: 13px;
+  left: 12px;
+}
+.search input {
+  padding-left: 36px;
+  width: 100%;
+}
+.form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.form input:not([type='checkbox']),
+.form textarea,
+.form select {
+  display: block;
+  width: 100%;
+  background: white;
+}
+.form textarea {
+  min-height: 80px;
+}
+.form label {
+  min-width: 0;
+}
+input,
+select,
+textarea {
+  accent-color: #e65c28;
+  outline-color: #e65c28;
+}
+.sheet {
+  overflow: auto;
+  background: #faf9f6;
+  border: 1px solid #20221f33;
+}
+.sheet table {
+  width: 100%;
+  font-size: 13px;
+  text-align: left;
+}
+.sheet th,
+.sheet td {
+  padding: 14px 16px;
+  vertical-align: middle;
+  border-bottom: 1px solid #20221f20;
+}
+.sheet th {
+  background: #e5e2d9;
+  white-space: nowrap;
+}
+.sheet th button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-transform: uppercase;
+}
+.sheet tr:hover td {
+  background: #20221f06;
+}
+.sheet td {
+  min-width: 110px;
+  max-width: 400px;
+  overflow-wrap: anywhere;
+}
+.link {
+  color: #a73d16;
+  font-weight: 800;
+  font-size: 13px;
+  text-align: left;
+}
+.link:hover {
+  text-decoration: underline;
+}
+.panel {
+  padding: 20px;
+  background: #faf9f6;
+  border: 1px solid #20221f28;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.panel h2,
+.subhead {
+  font-size: 26px;
+  line-height: 1.05;
+  text-transform: uppercase;
+  font-weight: 700;
+  font-family: 'Barlow Condensed', sans-serif;
+}
+.info {
+  font-size: 13px;
+  line-height: 1.65;
+  color: #454944;
+  overflow-wrap: anywhere;
+}
+.strip {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  background: #20221f;
+  color: #faf9f6;
+  padding: 22px;
+  margin: 0 0 20px;
+}
+.strip > div {
+  flex: 1;
+  min-width: 104px;
+}
+.strip strong {
+  display: block;
+  font: 700 42px/1.1 'Barlow Condensed';
+}
+.strip .caption {
+  color: #d4cfc3;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.fieldnav {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 500;
+  background: #20221f;
+  color: white;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.fieldnav > * {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  width: 20%;
+  height: 62px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.fieldnav .active {
+  color: #ff966c;
+}
+.fieldnav button {
+  background: #cb4c1b;
+}
+.fieldnav svg {
+  width: 20px;
+}
+@media (max-width: 640px) {
+  .form {
+    grid-template-columns: 1fr;
+  }
+  .bar > * {
+    flex: 1 1 130px;
+  }
+  .bar button,
+  .buttons button,
+  .form input,
+  .form select,
+  .sheet button,
+  main button {
+    min-height: 42px;
+  }
+  .sheet td,
+  .sheet th {
+    padding: 10px;
+  }
+  .panel {
+    padding: 14px;
+  }
+  main {
+    padding-bottom: 145px !important;
+  }
+  .sheet td:first-child {
+    min-width: 165px;
+  }
+}
+@media print {
+  .sheet {
+    overflow: visible;
+    border: 0;
+  }
+  .sheet table {
+    font-size: 9pt;
+    table-layout: fixed;
+  }
+  .sheet th,
+  .sheet td {
+    min-width: 0;
+    white-space: normal;
+    padding: 6px;
+    overflow-wrap: anywhere;
+  }
+  tr {
+    break-inside: avoid;
+  }
+  .sheet th svg {
+    display: none;
+  }
+  aside + div,
+  main,
+  .screen {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+  }
+  @page {
+    size: landscape;
+    margin: 12mm;
+  }
+}
+.region {
+  font: 500 10px 'IBM Plex Mono';
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: #797568;
+  text-align: center;
+}
+.leaflet-container {
+  background: #c9dad5;
+}
+.leaflet-marker-icon {
+  overflow: visible;
+}
+.dense .sheet td {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.screen .grid > * {
+  min-width: 0;
+}
+.screen .grid {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 639px) {
+  .screen .grid .truncate {
+    white-space: normal;
+  }
+  .screen .grid .whitespace-nowrap {
+    white-space: normal;
+  }
+  .screen .grid .flex.justify-between {
+    flex-wrap: wrap;
+  }
+  .screen .grid .text-5xl {
+    font-size: 2.4rem;
+  }
+  header {
+    gap: 4px !important;
+    padding-inline: 10px !important;
+  }
+  .screen .grid .font-mono {
+    overflow-wrap: normal;
+  }
+}
+body:has(.fieldnav) .fixed.bottom-4.right-4 {
+  bottom: 70px;
+}
+@media (min-width: 1024px) {
+  body:has(.fieldnav) .fixed.bottom-4.right-4 {
+    bottom: 16px;
+  }
+}

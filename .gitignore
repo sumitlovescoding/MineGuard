@@ -1,0 +1,10 @@
+node_modules/
+dist/
+public/ocr/
+*.log
+.env*
+!.env.example
+.firebase/
+*serviceAccount*
+*firebase-adminsdk*
+.vercel/
